@@ -1,6 +1,6 @@
-# Dockerized Portfolio Deployment on AWS EC2
+# PlusW-IT-Class-4 — Docker Fundamentals for Application Containerization
 
-This repository contains my static portfolio website packaged into a lightweight **Nginx (`nginx:alpine`)** Docker container and deployed on an **Ubuntu AWS EC2 (`t3.micro`)** instance.
+This repository contains my static portfolio website packaged into a lightweight **Nginx (`nginx:alpine`)** Docker container and deployed on an **Ubuntu AWS EC2 (`t3.micro`)** instance. It was built as the lab exercise for **Plus W IT Class 4**.
 
 ---
 
