@@ -1,165 +1,145 @@
-# PlusW-IT-Class-3 — Developer Portfolio on AWS EC2 + Nginx
+# Dockerized Portfolio Deployment on AWS EC2
 
-A responsive single-page developer portfolio for **Muaaz Tariq**, built with static HTML, CSS and JavaScript and served by Nginx on an AWS EC2 Ubuntu instance. It was built as a lab exercise in deploying static websites to EC2.
+This repository contains my static portfolio website packaged into a lightweight **Nginx (`nginx:alpine`)** Docker container and deployed on an **Ubuntu AWS EC2 (`t3.micro`)** instance.
 
-LinkedIn post: https://lnkd.in/p/dkCGvHcZ
+---
 
-![Portfolio hero section](docs/screenshots/hero-light.png)
+## Project Structure
 
-## Features
-
-- **Single-page layout** with Home, About, Projects and Contact sections and smooth-scroll navigation
-- **Responsive design** with a collapsible mobile menu
-- **Light and dark themes** that follow the OS setting and remember the visitor's choice
-- **Scroll interactions:** reveal animations, active-link highlighting and a procedurally generated SVG tree that grows as you scroll
-- **Contact form** with client-side validation (sending is simulated)
-
-### Showcased projects
-
-| Project | Description | Stack |
-| --- | --- | --- |
-| **ComplAI** | AI compliance assistant that compares draft bank policies against regulatory text and produces a cited gap report | Python, FastAPI, React, TypeScript, Docker |
-| **Real-time Messaging App** | Chat app with JWT cookie auth, rooms and live delivery over WebSockets | TypeScript, React, Express, MongoDB, Socket.IO |
-| **Kiroku** | Chrome/Edge extension for word lookups with one-click Anki flashcard export | JavaScript, IndexedDB, Manifest V3 |
-| **Tourify** | Tour discovery SPA with search, filters and saved favourites | React, Tailwind CSS, React Router, Framer Motion |
-
-### Skills
-
-MongoDB · Express · React · Node.js · TypeScript · C++ · Linux · Docker
-
-### Screenshots
-
-| Light | Dark |
-| --- | --- |
-| ![Projects, light theme](docs/screenshots/projects.png) | ![Projects, dark theme](docs/screenshots/projects-dark.png) |
-| ![About section](docs/screenshots/about.png) | ![Hero, dark theme](docs/screenshots/hero-dark.png) |
-
-<p>
-  <img src="docs/screenshots/mobile-hero.png" alt="Mobile view" width="260" />
-  &nbsp;
-  <img src="docs/screenshots/mobile-menu.png" alt="Mobile menu open" width="260" />
-</p>
-
-## Tech stack
-
-| Layer | Technology |
-| --- | --- |
-| Frontend | HTML5, CSS3, vanilla JavaScript (no frameworks or build step) |
-| Web server | Nginx |
-| Hosting | AWS EC2, Ubuntu, HTTP on port 80 |
-
-## Project structure
-
-```
-PlusW-IT-Class-3/
-├── index.html              # Page markup
+```text
+.
+├── Dockerfile
+├── .dockerignore
+├── index.html
 ├── css/
-│   └── style.css           # Styles, theme variables, responsive rules
 ├── js/
-│   └── script.js           # Navigation, theme toggle, animations, form validation
 ├── deploy/
-│   └── portfolio.conf      # Custom Nginx server block
-└── docs/
-    └── screenshots/        # README images
+├── docs/
+└── README.md
 ```
 
-## Local development
+---
 
-No dependencies or build step are needed. Open `index.html` directly in a browser, or serve the folder with any static server:
+## Deployment Workflow
+
+### 1. AWS EC2 Instance & Security Group Setup
+* Launched an Ubuntu **EC2 `t3.micro`** instance with the default **8 GB gp3 EBS** root volume.
+* Configured the EC2 **Security Group** inbound rules to allow:
+  * **SSH (Port 22)** for remote administration.
+  * **HTTP (Port 80)** from `0.0.0.0/0` so external traffic can reach the containerized web server.
+* Connected to the server via SSH:
+  ```bash
+  ssh -i <your-key>.pem ubuntu@<EC2_PUBLIC_IP>
+  ```
+
+---
+
+### 2. Installing Docker on Ubuntu EC2
+Installed Docker Engine using Ubuntu's package manager and enabled the Docker daemon so it starts automatically on boot:
 
 ```bash
-git clone https://github.com/Prox1ty/PlusW-IT-Class-3.git
-cd PlusW-IT-Class-3
-
-# Option 1: Python
-python3 -m http.server 8000
-
-# Option 2: Node
-npx serve .
-```
-
-Then visit http://localhost:8000 (or the port `serve` prints).
-
-## Deployment: AWS EC2 + Nginx
-
-### Architecture
-
-```
-Browser ──HTTP :80──▶ EC2 (Ubuntu) ──▶ Nginx ──▶ /var/www/html (static files)
-```
-
-- **EC2 instance:** Ubuntu, with a security group allowing inbound HTTP on port 80 (and SSH on port 22 for administration)
-- **Web root:** `/var/www/html`
-- **Nginx config:** [`deploy/portfolio.conf`](deploy/portfolio.conf), symlinked into `/etc/nginx/sites-enabled/`
-
-### Nginx configuration
-
-[`deploy/portfolio.conf`](deploy/portfolio.conf) sets up the following:
-
-- **Gzip compression** for `text/plain`, `text/css`, `application/javascript`, `application/json` and `image/svg+xml` responses of 1 KB or more
-- **30-day browser caching** for static assets (`css`, `js`, images, `ico`, `svg`, `woff`/`woff2`), using `expires 30d` and `Cache-Control: public, no-transform`
-- **Fallback routing** with `try_files $uri $uri/ /index.html`, so unknown paths serve the main page
-
-### Step-by-step
-
-**1. Launch the instance.** Create an Ubuntu EC2 instance. In its security group, allow inbound **HTTP (80)** and **SSH (22)**.
-
-**2. Connect over SSH:**
-
-```bash
-ssh -i /path/to/key.pem ubuntu@<EC2_PUBLIC_IP>
-```
-
-**3. Install Nginx and Git:**
-
-```bash
+# Update package index and install Docker
 sudo apt update
-sudo apt install -y nginx git
+sudo apt install -y docker.io
+
+# Enable and start the Docker service
+sudo systemctl enable --now docker
+
+# (Optional) Allow the ubuntu user to run Docker commands without sudo
+sudo usermod -aG docker $USER
+newgrp docker
 ```
 
-**4. Clone the repository:**
+*(Note: If host-level Nginx was previously installed on port 80, stop/disable it via `sudo systemctl disable --now nginx` so the Docker container can bind to host port `80`.)*
+
+---
+
+### 3. Pulling Nginx & Testing Port Mapping
+Verified Docker networking and port forwarding by pulling the official **Nginx** image and mapping host port `80` to container port `80`:
 
 ```bash
-cd ~
-git clone https://github.com/Prox1ty/PlusW-IT-Class-3.git
+docker pull nginx:alpine
+docker run -d --name test-nginx -p 80:80 nginx:alpine
 ```
 
-**5. Deploy the site files to the web root:**
+After verifying the default Nginx welcome page at `http://<EC2_PUBLIC_IP>/`, stopped and removed the test container:
+
+![Default Nginx welcome page served from the test container](docs/screenshots/nginx-welcome.png)
 
 ```bash
-sudo rm -rf /var/www/html/*
-sudo cp -r ~/PlusW-IT-Class-3/index.html ~/PlusW-IT-Class-3/css ~/PlusW-IT-Class-3/js /var/www/html/
-sudo chown -R www-data:www-data /var/www/html
+docker stop test-nginx && docker rm test-nginx
 ```
 
-**6. Enable the custom server block.** Symlink the config and disable the default site:
+---
+
+### 4. Creating the `Dockerfile` and `.dockerignore`
+Opening a shell in a container running the standard (Debian-based) `nginx` image shows that its default web root, `/usr/share/nginx/html`, only holds the stock `index.html` and `50x.html` pages:
+
+![Listing the default Nginx web root inside a container](docs/screenshots/nginx-default-webroot.png)
+
+Created a custom `Dockerfile` in the project root using `nginx:alpine` as the base image and copying only the static frontend assets (`index.html`, `css/`, and `js/`) into that web root, replacing the stock page:
+
+```dockerfile
+FROM nginx:alpine
+
+COPY index.html /usr/share/nginx/html/
+COPY css/ /usr/share/nginx/html/css/
+COPY js/ /usr/share/nginx/html/js/
+```
+
+Added a `.dockerignore` file to keep non-runtime files out of the Docker build context:
+
+```dockerignore
+.git
+.gitignore
+README.md
+docs
+deploy
+Dockerfile
+.dockerignore
+```
+
+---
+
+### 5. Building and Running the Custom Container
+Built the Docker image and launched the container in detached mode:
 
 ```bash
-sudo ln -s ~/PlusW-IT-Class-3/deploy/portfolio.conf /etc/nginx/sites-enabled/portfolio.conf
-sudo rm -f /etc/nginx/sites-enabled/default
+# Build the image
+docker build -t portfolio:1.0 .
+
+# Run the container mapping host port 80 -> container port 80
+docker run -d -p 80:80 --name portfolio portfolio:1.0
 ```
 
-> Update `server_name` in `deploy/portfolio.conf` to your instance's public IP or domain before reloading.
+![Building the image, starting the container and checking it with docker ps](docs/screenshots/docker-build-run.png)
 
-**7. Test and reload Nginx:**
+Then enabled automatic restart, so the container comes back after a reboot or crash:
 
 ```bash
-sudo nginx -t
-sudo systemctl reload nginx
+docker update --restart unless-stopped portfolio
 ```
 
-**8. Verify the deployment:**
+---
 
-```bash
-curl -I http://<EC2_PUBLIC_IP>/
-```
+### 6. Verification & Maintenance Commands
+* **Check running containers:**
+  ```bash
+  docker ps
+  ```
+* **Verify HTTP response locally:**
+  ```bash
+  curl -I http://localhost:80
+  ```
+* **Check disk usage on the 8 GB EBS volume / prune unused images:**
+  ```bash
+  df -h /
+  docker system prune -a
+  ```
+* **Access live site:** Open `http://<EC2_PUBLIC_IP>/` in a browser. *(Note: Stopping and restarting an EC2 instance without an Elastic IP assigns a new dynamic Public IPv4 address, while keeping all EBS disk data and Docker containers intact.)*
+* **Follow the container's access logs:**
+  ```bash
+  docker logs -f portfolio
+  ```
 
-A `200 OK` response means the site is live. Open `http://<EC2_PUBLIC_IP>/` in a browser to view it.
-
-### Redeploying changes
-
-```bash
-cd ~/PlusW-IT-Class-3 && git pull
-sudo cp -r index.html css js /var/www/html/
-sudo nginx -t && sudo systemctl reload nginx
-```
+![Portfolio served from the container, with the Nginx access logs alongside](docs/screenshots/docker-live.png)
