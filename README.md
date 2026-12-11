@@ -1,5 +1,7 @@
 # PlusW-IT-Class-4 — Docker Fundamentals for Application Containerization
 
+LinkedIn Post: https://www.linkedin.com/feed/update/urn:li:activity:7536680447552937985/
+
 This repository contains my static portfolio website packaged into a lightweight **Nginx (`nginx:alpine`)** Docker container and deployed on an **Ubuntu AWS EC2 (`t3.micro`)** instance. It was built as the lab exercise for **Plus W IT Class 4**.
 
 ---
